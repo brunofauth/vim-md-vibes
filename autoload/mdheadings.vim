@@ -52,6 +52,7 @@ const NOT_PARAGRAPH = [
 # the buffer does not open with one.  A block that is never closed does not
 # count, so an ordinary document starting with a thematic break is unaffected.
 def FrontMatterEnd(lines: list<string>): number
+    # {{{
     if empty(lines) || lines[0] !~ '\m^---\s*$'
         return -1
     endif
@@ -63,13 +64,14 @@ def FrontMatterEnd(lines: list<string>): number
     endfor
 
     return -1
-enddef
+enddef # }}}
 
 # The set of 1-based line numbers of {lines} that belong to a leading YAML
 # front matter block, delimiters included.  Without this, the closing '---' of
 # a Jekyll or Hugo note reads as a setext underline and turns the last YAML key
 # into a heading.
 def FrontMatterLines(lines: list<string>): dict<bool>
+    # {{{
     var skipped: dict<bool> = {}
 
     for i in range(FrontMatterEnd(lines) + 1)
@@ -77,7 +79,7 @@ def FrontMatterLines(lines: list<string>): dict<bool>
     endfor
 
     return skipped
-enddef
+enddef # }}}
 
 # The set of 1-based line numbers of {lines} inside a fenced code block, fence
 # lines included.  Scanning starts past any front matter.
@@ -93,6 +95,7 @@ enddef
 # inside a '~~~' block does not end it, and an unclosed fence runs to the end
 # of the buffer.
 def FencedLines(lines: list<string>): dict<bool>
+    # {{{
     var skipped: dict<bool> = {}
 
     var fence_char = ''  # '`' or '~' while a block is open, empty otherwise
@@ -124,10 +127,11 @@ def FencedLines(lines: list<string>): dict<bool>
     endfor
 
     return skipped
-enddef
+enddef # }}}
 
 # The heading level {line} underlines, or 0 when it is not a setext underline.
 def UnderlineLevel(line: string): number
+    # {{{
     for underline in SETEXT_UNDERLINES
         if line =~ underline.pattern
             return underline.level
@@ -135,11 +139,12 @@ def UnderlineLevel(line: string): number
     endfor
 
     return 0
-enddef
+enddef # }}}
 
 def IsParagraph(line: string): bool
+    # {{{
     return indexof(NOT_PARAGRAPH, (_, pattern) => line =~ pattern) < 0
-enddef
+enddef # }}}
 
 # Setext headings in {lines}: a paragraph line underlined by '=' (level 1) or
 # '-' (level 2).  Reported against the text line rather than the underline, so
@@ -148,6 +153,7 @@ enddef
 # The text is rewritten to the equivalent ATX form, '# Title', so that every
 # entry in the list shows its depth the same way.
 def SetextHeadings(buf: number, lines: list<string>,
+        # {{{
                    skipped: dict<bool>): list<dict<any>>
     var items: list<dict<any>> = []
 
@@ -176,13 +182,14 @@ def SetextHeadings(buf: number, lines: list<string>,
     endwhile
 
     return items
-enddef
+enddef # }}}
 
 # ATX headings in {lines}, as |setqflist()| items.  matchbufline() reports only
 # the matched text ('## '), so the full line is taken from the buffer contents
 # fetched alongside it, with its indent trimmed so that the list keeps a
 # straight left edge however deeply a heading is indented.
 def AtxHeadings(buf: number, lines: list<string>,
+        # {{{
                 skipped: dict<bool>): list<dict<any>>
     var items: list<dict<any>> = []
 
@@ -201,10 +208,11 @@ def AtxHeadings(buf: number, lines: list<string>,
     endfor
 
     return items
-enddef
+enddef # }}}
 
 # Every heading in buffer {buf}, in buffer order.
 def Collect(buf: number): list<dict<any>>
+    # {{{
     var lines = getbufline(buf, 1, '$')
 
     # Front matter is always skipped; code blocks are skipped on request.
@@ -221,12 +229,13 @@ def Collect(buf: number): list<dict<any>>
     endif
 
     return items
-enddef
+enddef # }}}
 
 # Replace the location list of the current window with the current buffer's
 # markdown headings, then open the location list window and move the cursor
 # into it.  When nothing matches, the list is emptied and no window is opened.
 export def Loclist()
+    # {{{
     var buf = bufnr('%')
     var items = Collect(buf)
 
@@ -240,6 +249,6 @@ export def Loclist()
     endif
 
     lopen
-enddef
+enddef # }}}
 
-# vim: et sts=2 sw=2 ts=8
+# vim: et sts=4 sw=4 ts=4 fen fdm=marker fdl=0

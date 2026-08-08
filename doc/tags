@@ -1,9 +1,11 @@
+:MdHeadings	md-headings.txt	/*:MdHeadings*
 <Plug>(md-headings-loclist)	md-headings.txt	/*<Plug>(md-headings-loclist)*
 g:md_headings_setext	md-headings.txt	/*g:md_headings_setext*
 g:md_headings_skip_code_blocks	md-headings.txt	/*g:md_headings_skip_code_blocks*
 md-headings	md-headings.txt	/*md-headings*
 md-headings-behaviour	md-headings.txt	/*md-headings-behaviour*
 md-headings-code-blocks	md-headings.txt	/*md-headings-code-blocks*
+md-headings-command	md-headings.txt	/*md-headings-command*
 md-headings-config	md-headings.txt	/*md-headings-config*
 md-headings-front-matter	md-headings.txt	/*md-headings-front-matter*
 md-headings-install	md-headings.txt	/*md-headings-install*

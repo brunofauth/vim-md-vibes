@@ -6,6 +6,7 @@
 Introduction			|md-headings-intro|
 Installation			|md-headings-install|
 Mappings			|md-headings-mappings|
+Command				|md-headings-command|
 Behaviour			|md-headings-behaviour|
 Setext headings			|md-headings-setext|
 Code blocks			|md-headings-code-blocks|
@@ -17,8 +18,8 @@ Requirements			|md-headings-requirements|
 INTRODUCTION						*md-headings-intro*
 
 A deliberately small markdown filetype plugin.  It provides exactly one thing:
-a |<Plug>| mapping target that fills the location list of the current window
-with every heading in the current buffer.
+a way to fill the location list of the current window with every heading in the
+current buffer, as a |<Plug>| mapping target and as the |:MdHeadings| command.
 
 Both heading styles are found:
 
@@ -82,6 +83,28 @@ Note that |:nmap| - not |:nnoremap| - is required in both cases.  The whole
 point of a |<Plug>| target is that it is looked up recursively; :nnoremap would
 leave the key mapped to the literal <Plug> characters.
 
+If you would rather not map a key at all, use |:MdHeadings|.
+
+==============================================================================
+COMMAND							*md-headings-command*
+
+							*:MdHeadings*
+:MdHeadings	Fill the location list with the current buffer's markdown
+		headings and open it.  Exactly what
+		|<Plug>(md-headings-loclist)| does - the command is a second
+		front door onto the same function, for when a mapping is not
+		what you want.
+
+		Takes no arguments and no range.
+
+Like the mapping, the command is buffer-local: it is defined only in buffers
+whose 'filetype' is "markdown", and |:command| will not list it elsewhere.
+Both are removed by 'b:undo_ftplugin' when the filetype changes.
+
+It is defined with |:command-bar|, so another command may follow it: >
+
+	:MdHeadings | wincmd p
+<
 ==============================================================================
 BEHAVIOUR						*md-headings-behaviour*
 

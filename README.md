@@ -6,6 +6,8 @@ A Vim 9 script filetype plugin for markdown. Currently, it provides:
 
 - `<Plug>` mapping target that fills the current window's **location list**
   with every heading (both ATX and setext style )in the buffer.
+- `:MdHeadings`, the same thing as a command, for when a mapping isn't what you
+  want. Buffer-local to markdown buffers, like the mapping.
 
 
 ### Caveats on Heading Detection and Presentation
@@ -60,6 +62,14 @@ nmap <Leader>h <Plug>(md-headings-loclist)
 
 Use `:nmap`, not `:nnoremap` — a `<Plug>` target only works when the right-hand
 side is looked up recursively.
+
+If you'd rather not map a key, `:MdHeadings` does the same thing. It's defined
+only in markdown buffers, takes no arguments, and is `-bar` so another command
+can follow it:
+
+```vim
+:MdHeadings | wincmd p
+```
 
 ## Behaviour
 
@@ -135,7 +145,8 @@ let g:md_headings_skip_code_blocks = 0
 
 ```
 autoload/mdheadings.vim   the implementation, loaded on first use
-ftplugin/markdown.vim     defines <Plug>(md-headings-loclist), buffer-local
+ftplugin/markdown.vim     defines <Plug>(md-headings-loclist) and :MdHeadings,
+                          both buffer-local
 doc/md-headings.txt       :help md-headings
 ```
 
