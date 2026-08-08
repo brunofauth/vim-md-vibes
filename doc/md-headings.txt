@@ -1,0 +1,252 @@
+*md-headings.txt*	Markdown headings in the location list	Last change: 2026 Aug 08
+
+
+			MD-HEADINGS - TABLE OF CONTENTS			*md-headings*
+
+Introduction			|md-headings-intro|
+Installation			|md-headings-install|
+Mappings			|md-headings-mappings|
+Behaviour			|md-headings-behaviour|
+Setext headings			|md-headings-setext|
+Code blocks			|md-headings-code-blocks|
+Front matter			|md-headings-front-matter|
+Configuration			|md-headings-config|
+Requirements			|md-headings-requirements|
+
+==============================================================================
+INTRODUCTION						*md-headings-intro*
+
+A deliberately small markdown filetype plugin.  It provides exactly one thing:
+a |<Plug>| mapping target that fills the location list of the current window
+with every heading in the current buffer.
+
+Both heading styles are found:
+
+- ATX, every line matching the pattern "^ \{0,3}#\+ " - one or more "#"
+  followed by a space, indented by at most three spaces.  The trailing space is
+  part of the pattern: "#!/bin/sh" is not a match.  The three-space bound is
+  CommonMark's: a fourth space makes the line an indented code block, so
+  "    #### Foo" is deliberately not reported, and neither is a tab-indented
+  heading.
+- Setext, a paragraph line underlined by "=" or "-".  See |md-headings-setext|.
+
+Lines inside fenced code blocks and YAML front matter are skipped.
+
+No key is mapped by default.  See |md-headings-mappings|.
+
+==============================================================================
+INSTALLATION						*md-headings-install*
+
+As a |package|, on Unix: >
+
+	mkdir -p ~/.vim/pack/md/start
+	cp -r vim-md-plugin ~/.vim/pack/md/start/
+<
+Otherwise, put the plugin directory anywhere on your 'runtimepath'.
+
+The filetype plugin mechanism must be enabled, which is not the default for a
+bare 'nocompatible' setup.  In your |vimrc|: >
+
+	filetype plugin on
+<
+To make this help file reachable with |:help|, run |:helptags| once: >
+
+	:helptags ~/.vim/pack/md/start/vim-md-plugin/doc
+<
+==============================================================================
+MAPPINGS						*md-headings-mappings*
+
+						*<Plug>(md-headings-loclist)*
+<Plug>(md-headings-loclist)
+		Normal mode.  Fill the location list with the current buffer's
+		markdown headings and open it.
+
+The mapping is buffer-local: it exists only in buffers whose 'filetype' is
+"markdown".  Map it to a key of your choosing in a file that is itself sourced
+per markdown buffer, so that the key is buffer-local too: >
+
+	" in ~/.vim/after/ftplugin/markdown.vim
+	nmap <buffer> <LocalLeader>h <Plug>(md-headings-loclist)
+<
+A plain global mapping in your |vimrc| also works and is resolved correctly
+inside markdown buffers: >
+
+	nmap <Leader>h <Plug>(md-headings-loclist)
+<
+Be aware of the trade-off: in a buffer that is not markdown, that key finds no
+<Plug>(md-headings-loclist) to resolve to and does nothing useful.  The
+after/ftplugin form above avoids this by only defining the key where the
+target exists.
+
+Note that |:nmap| - not |:nnoremap| - is required in both cases.  The whole
+point of a |<Plug>| target is that it is looked up recursively; :nnoremap would
+leave the key mapped to the literal <Plug> characters.
+
+==============================================================================
+BEHAVIOUR						*md-headings-behaviour*
+
+Each location list entry carries the buffer number, the line number and the
+heading text, so |:ll|, |CTRL-W_<CR>| and friends jump to the heading as usual.
+Entries render in Vim's standard quickfix format: >
+
+	notes.md|12 col 1| ## Setup
+	notes.md|30 col 4| #### Indented heading
+<
+The column is where the heading text begins rather than where its indent does,
+so jumping lands on the first "#" - or, for a setext heading, on the first
+character of the title.  Leading white space is trimmed from the entry text so
+that the list keeps a straight left edge however deeply a heading is indented;
+that trimming and the setext rewrite described below are the only ways an entry
+departs from its buffer line.
+
+The location list of the current window is replaced, not appended to, and its
+title is set to "Markdown headings" - visible in 'statusline' via
+|w:quickfix_title|.
+
+On success the location list window is opened with |:lopen| and the cursor is
+moved into it, so headings can be navigated immediately.
+
+When the buffer contains no matching line, the location list is emptied, a
+warning is echoed, and no window is opened.
+
+The buffer is read through |getbufline()| and |matchbufline()| rather than
+searched with |:lvimgrep|.  Consequences worth knowing:
+
+- Unwritten changes are matched.  The buffer is read as it is in memory, and
+  the buffer does not need a name or a file on disk.
+- The cursor does not move and the |jumplist| is not touched.
+- 'wrapscan', 'ignorecase' and 'smartcase' have no effect on the result.
+
+Entries are reported in buffer order regardless of heading style.
+
+Lines inside fenced code blocks and YAML front matter are skipped, see
+|md-headings-code-blocks| and |md-headings-front-matter|.
+
+==============================================================================
+SETEXT HEADINGS						*md-headings-setext*
+
+A setext heading is a paragraph line underlined by "=" (level one) or "-"
+(level two): >
+
+	Project notes
+	=============
+
+	Background
+	----------
+<
+Two details are worth knowing.
+
+The entry is reported against the text line, not the underline, so jumping to
+it lands on the title - the same way an ATX entry lands on its "## Setup" line.
+
+The entry text is rewritten to the equivalent ATX form, so that every entry in
+the list shows its depth the same way and a mixed document still reads as an
+outline: >
+
+	notes.md|1 col 1| # Project notes
+	notes.md|5 col 1| ## Setup
+	notes.md|9 col 1| ## Background
+	notes.md|14 col 1| ### Details
+<
+Lines 1 and 9 above are setext headings; their buffer text carries no "#".
+Set |g:md_headings_setext| to false to report ATX headings only.
+
+						*md-headings-setext-ambiguity*
+"Foo" followed by "---" is ambiguous: it can be a level two heading or a
+paragraph followed by a thematic break.  CommonMark resolves this in favour of
+the heading, and so does this plugin.  The underline is only read as such when
+the line above it is an ordinary paragraph line, which rules out:
+
+- blank lines
+- ATX headings, so "# Foo" over "---" stays a single level one heading
+- blockquotes ("> quoted")
+- list items ("- item", "1. item")
+- thematic breaks ("***", "___", and the spaced "- - -")
+
+An underline is consumed along with its text, so in "Foo/===/===" the second
+"===" cannot go on to underline the first.
+
+Both the heading text and its underline may be indented by up to three spaces,
+and the underline may carry trailing white space.  A single "-" is a valid
+level two underline.  A spaced "- - -" is not an underline at all.
+
+==============================================================================
+FRONT MATTER					*md-headings-front-matter*
+
+When the buffer opens with a YAML front matter block, the block is skipped
+entirely.  Without this, the closing "---" of a Jekyll, Hugo or Obsidian note
+would read as a setext underline and turn the last YAML key into a heading: >
+
+	---
+	title: My note
+	tags: [a, b]		<- would otherwise be reported as "## tags: [a, b]"
+	---
+<
+A block counts as front matter only when line one is exactly "---" and a later
+line is exactly "---" or "...".  An unclosed block does not count, so an
+ordinary document that happens to start with a thematic break is unaffected.
+
+Front matter is always skipped, independently of
+|g:md_headings_skip_code_blocks|.
+
+==============================================================================
+CODE BLOCKS					*md-headings-code-blocks*
+
+Lines inside a fenced code block are skipped, so the "#" comments of a shell
+script in a ```sh block are not mistaken for headings, and a "===" inside a
+block does not underline the line above it.
+
+Fences are tracked by reading the text, not by asking the syntax engine.  That
+keeps the feature working with ':syntax off' and under any markdown syntax
+plugin - and avoids a trap in the syntax approach: Vim's own markdown syntax
+only tags a fence markdownCodeBlock when it carries no highlighted language.
+Once 'g:markdown_fenced_languages' applies, the region becomes
+markdownHighlight_<lang> and column 1 inside it reports the nested group
+(shComment and friends), so a |synID()| test misses precisely the blocks that
+tend to contain "#" lines.
+
+The rules followed are CommonMark's, as far as they matter here:
+
+- A fence is three or more backticks or tildes, indented by no more than three
+  spaces.
+- A closing fence must use the same character as its opening fence and be at
+  least as long, and may carry no info string.  A "```" inside a "~~~" block
+  therefore does not close it.
+- A backtick opening fence may not have a backtick in its info string; a tilde
+  fence may.
+- A fence that is never closed runs to the end of the buffer.
+
+Indented (four-space) code blocks need no handling: the heading pattern is
+anchored at column one, so their contents can never match it.
+
+==============================================================================
+CONFIGURATION						*md-headings-config*
+
+						*g:md_headings_skip_code_blocks*
+g:md_headings_skip_code_blocks
+		When false, lines inside fenced code blocks are reported as
+		headings like any other match.  Defaults to true. >
+
+			let g:md_headings_skip_code_blocks = 0
+<
+		Read on each invocation, so it can be changed at any time.
+		Front matter is skipped regardless, see
+		|md-headings-front-matter|.
+
+							*g:md_headings_setext*
+g:md_headings_setext
+		When false, only ATX headings are reported and "=" / "-"
+		underlines are ignored.  Defaults to true. >
+
+			let g:md_headings_setext = 0
+<
+		Read on each invocation, so it can be changed at any time.
+
+==============================================================================
+REQUIREMENTS					*md-headings-requirements*
+
+Vim 9.1.0009 or later.  Vim 9.0 introduced |Vim9-script| and |<ScriptCmd>|,
+but |matchbufline()| arrived with patch 9.1.0009.  It is written against and
+tested on Vim 9.2.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
